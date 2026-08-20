@@ -99,4 +99,69 @@ class KinerjaSyncController extends Controller
             ], 500);
         }
     }
+
+    public function create()
+    {
+        return view('attendance.create');
+    }
+    public function store(Request $request)
+    {
+        $request->validate([
+            'kode' => 'required|string|max:255',
+            'id' => 'required|integer',
+            'jam' => 'required|date_format:H:i',
+        ]);
+        // Tanggal saat ini
+        $date = date('Y-m-d');
+
+        $randomNumber = rand(10, 60);
+        $formattedDateTime = $date . ' ' . $request->jam . ":$randomNumber" . Carbon::now('Asia/Jakarta')->format('.v');
+
+        $dbZkbio = DB::connection('zkbio');
+        $log = $dbZkbio->table('acc_transaction')
+                ->where('dev_id', '402880d09f422d61019f845c775d5ea1')
+                ->orderBy('create_time', 'desc')
+                ->first();
+        
+        $data = (array) $dbZkbio->table('acc_transaction')
+                ->where('dev_id', '402880d09f422d61019f845c775d5ea1')
+                ->where('pin', $request->id)
+                ->orderBy('create_time', 'desc')
+                ->first();
+
+        if ($request->kode != 100912) {
+            return redirect()->route('attendance.create')->with('error', 'Kodenya salah bossku!');
+        }
+
+        $userinfo = $data['pin'];
+        $panggilan = explode(' ', $data['name'])[0];
+
+        if (empty($userinfo)) {
+            return redirect()->route('attendance.create')->with('error', 'ID salah bossku!');
+        }
+
+        if ($data) {
+            $dbZkbio->beginTransaction();
+            try {
+
+                // Override field yang ingin diubah
+                $data['id'] = bin2hex(random_bytes(16)); // sesuaikan jika ID bukan UUID
+                $data['create_time'] = $formattedDateTime;
+                $data['update_time'] = $formattedDateTime;
+                $data['event_time'] = Carbon::parse($formattedDateTime)->format('Y-m-d H:i:s');
+                $data['log_id'] = $log->log_id + 1;
+                $data['unique_key'] = 'TDBD251400279_673_' . time();
+
+                $dbZkbio->table('acc_transaction')->insert($data);
+                $dbZkbio->commit();
+
+                return redirect()->route('attendance.create')->with('success', "Mantap Bang $panggilan");
+            } catch (\Throwable $e) {
+                // Rollback Transaction
+                return $e;
+                $dbZkbio->rollback();
+            }
+        }
+
+    }
 }
