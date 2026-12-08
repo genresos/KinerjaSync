@@ -7,7 +7,6 @@ use App\Services\AttendanceSyncMonitorService;
 use Carbon\Carbon;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -168,77 +167,5 @@ class KinerjaSyncController extends Controller
             )
             ->orderBy('trx.id', 'asc')
             ->get();
-    }
-
-    /**
-     * Show manual attendance entry form.
-     */
-    public function create()
-    {
-        return view('attendance.create');
-    }
-
-    /**
-     * Store a manual attendance transaction into ZKBio.
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'kode' => 'required|string|max:255',
-            'id' => 'required|integer',
-            'tanggal' => 'required|date_format:Y-m-d',
-            'jam' => 'required|date_format:H:i',
-        ]);
-
-        // Tanggal dari input form
-        $date = $request->tanggal;
-
-        $randomNumber = rand(10, 59);
-        $formattedDateTime = $date.' '.$request->jam.":$randomNumber".Carbon::now('Asia/Jakarta')->format('.v');
-
-        $dbZkbio = DB::connection('zkbio');
-        $log = $dbZkbio->table('acc_transaction')
-            ->where('dev_id', self::ZKBIO_DEVICE_ID)
-            ->orderBy('create_time', 'desc')
-            ->first();
-
-        $data = (array) $dbZkbio->table('acc_transaction')
-            ->where('dev_id', self::ZKBIO_DEVICE_ID)
-            ->where('pin', $request->id)
-            ->orderBy('create_time', 'desc')
-            ->first();
-
-        if ($request->kode != 100912) {
-            return redirect()->route('attendance.create')->with('error', 'Kodenya salah bossku!');
-        }
-
-        $userinfo = $data['pin'];
-        $panggilan = explode(' ', $data['name'])[0];
-
-        if (empty($userinfo)) {
-            return redirect()->route('attendance.create')->with('error', 'ID salah bossku!');
-        }
-
-        if ($data) {
-            $dbZkbio->beginTransaction();
-            try {
-                // Override field yang ingin diubah
-                $data['id'] = bin2hex(random_bytes(16)); // sesuaikan jika ID bukan UUID
-                $data['create_time'] = $formattedDateTime;
-                $data['update_time'] = $formattedDateTime;
-                $data['event_time'] = Carbon::parse($formattedDateTime)->format('Y-m-d H:i:s');
-                $data['log_id'] = $log->log_id + 1;
-                $data['unique_key'] = self::DEFAULT_DEVICE_SERIAL.'_673_'.time();
-
-                $dbZkbio->table('acc_transaction')->insert($data);
-                $dbZkbio->commit();
-
-                return redirect()->route('attendance.create')->with('success', "Mantap Bang $panggilan");
-            } catch (Throwable $e) {
-                // Rollback Transaction
-                return $e;
-                $dbZkbio->rollback();
-            }
-        }
     }
 }
