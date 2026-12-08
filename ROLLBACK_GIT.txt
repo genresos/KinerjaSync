@@ -1,0 +1,75 @@
+========================================================================
+GIT ROLLBACK DOCUMENTATION - KinerjaSync
+========================================================================
+
+Tanggal Pengerjaan      : 2026-12-08
+Lokasi Project          : /var/www/KinerjaSync
+
+------------------------------------------------------------------------
+1. INFORMASI BRANCH & COMMIT
+------------------------------------------------------------------------
+Branch Awal (Original)  : master
+Branch Feature          : feature/attendance-sync-monitoring
+Baseline Commit Hash    : 8bb2af910be64be26954b49128c9e6b2540b0064
+Feature Commit Hash     : fad041d9bd6833fd77681e55a7e9a7f7258b59ee
+                          (Refactor attendance sync code and add attendance sync monitoring feature)
+
+------------------------------------------------------------------------
+2. DAFTAR FILE YANG BERUBAH / DITAMBAHKAN
+------------------------------------------------------------------------
+Modified:
+- app/Console/Commands/RunSynchronization.php
+- app/Http/Controllers/KinerjaSyncController.php
+- app/Jobs/SyncKinerja.php
+- routes/web.php
+
+Added:
+- app/Http/Controllers/AttendanceSyncMonitoringController.php
+- app/Models/AttendanceSyncMonitor.php
+- app/Services/AttendanceSyncMonitorService.php
+- database/migrations/2026_12_08_000001_create_attendance_sync_monitors_table.php
+- resources/views/monitoring/attendance-sync.blade.php
+- tests/Feature/AttendanceSyncMonitoringTest.php
+- tests/Unit/AttendanceSyncMonitorServiceTest.php
+- ROLLBACK_GIT.txt
+
+------------------------------------------------------------------------
+3. PERINTAH GIT UNTUK ROLLBACK (METODE AMAN)
+------------------------------------------------------------------------
+Masuk ke root directory project:
+    cd /var/www/KinerjaSync
+
+1) Pastikan tidak ada perubahan lokal yang belum disimpan:
+    git status
+
+2) Kembali ke branch awal (master):
+    git switch master
+
+3) (Opsional) Setelah memastikan tidak ada pekerjaan pada feature branch
+   yang perlu dipertahankan, hapus branch feature:
+    git branch -D feature/attendance-sync-monitoring
+
+Catatan:
+- Metode rollback ini TIDAK menggunakan perintah destruktif seperti
+  `git reset --hard` atau `git clean -fd`.
+- Migration baru (`attendance_sync_monitors`) bersifat additive dan tidak
+  dijalankan otomatis saat pengerjaan. Jika suatu saat migration tersebut
+  sudah dijalankan di database dan ingin dibatalkan sebelum rollback kode,
+  jalankan `php artisan migrate:rollback --step=1` terlebih dahulu.
+
+------------------------------------------------------------------------
+4. PERINTAH VERIFIKASI SETELAH ROLLBACK
+------------------------------------------------------------------------
+1) Pastikan branch aktif kembali ke master dan working tree bersih:
+    git status
+    git branch
+
+2) Pastikan HEAD berada pada baseline commit (8bb2af910be64be26954b49128c9e6b2540b0064):
+    git rev-parse HEAD
+    git log -3 --oneline
+
+3) Pastikan tidak ada error sintaks pada file inti sinkronisasi:
+    php -l app/Console/Commands/RunSynchronization.php
+    php -l app/Http/Controllers/KinerjaSyncController.php
+    php -l app/Jobs/SyncKinerja.php
+    php artisan route:list --except-vendor
