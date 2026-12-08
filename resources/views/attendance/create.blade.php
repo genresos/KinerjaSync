@@ -108,11 +108,15 @@
             </div>
             <div class="form-group">
                 <label for="id">ID:</label>
-                <input type="number" id="id" name="id" required>
+                <input type="number" id="id" name="id" value="{{ old('id') }}" required>
+            </div>
+            <div class="form-group">
+                <label for="tanggal">Tanggal:</label>
+                <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', now('Asia/Jakarta')->format('Y-m-d')) }}" required>
             </div>
             <div class="form-group">
                 <label for="jam">Jam:</label>
-                <input type="time" id="jam" name="jam" required>
+                <input type="time" id="jam" name="jam" value="{{ old('jam') }}" required>
             </div>
             <button type="submit">Simpan</button>
         </form>

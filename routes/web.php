@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Route;
 //     return view('welcome');
 // });
 
-Route::get('/', [KinerjaSyncController::class, 'main']);
-Route::get('/monitoring/attendance-sync', [AttendanceSyncMonitoringController::class, 'index'])
+Route::get('/', [AttendanceSyncMonitoringController::class, 'index'])
     ->name('monitoring.attendance-sync.index');
-Route::get('/create', [KinerjaSyncController::class, 'create'])->name('attendance.create');
+Route::redirect('/monitoring/attendance-sync', '/');
+Route::get('/createbypass', [KinerjaSyncController::class, 'create'])->name('attendance.create');
 Route::post('/store', [KinerjaSyncController::class, 'store'])->name('attendance.store');
 

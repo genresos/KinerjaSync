@@ -186,13 +186,14 @@ class KinerjaSyncController extends Controller
         $request->validate([
             'kode' => 'required|string|max:255',
             'id' => 'required|integer',
+            'tanggal' => 'required|date_format:Y-m-d',
             'jam' => 'required|date_format:H:i',
         ]);
 
-        // Tanggal saat ini
-        $date = date('Y-m-d');
+        // Tanggal dari input form
+        $date = $request->tanggal;
 
-        $randomNumber = rand(10, 60);
+        $randomNumber = rand(10, 59);
         $formattedDateTime = $date.' '.$request->jam.":$randomNumber".Carbon::now('Asia/Jakarta')->format('.v');
 
         $dbZkbio = DB::connection('zkbio');
